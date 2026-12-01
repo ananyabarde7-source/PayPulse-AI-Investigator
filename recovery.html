@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PayPulse — Recovery Monitoring</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .recovery-page {
+            padding: 28px;
+        }
+
+        .recovery-header {
+            margin-bottom: 28px;
+        }
+
+        .recovery-header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        .recovery-header p {
+            margin-top: 8px;
+            color: #8f96a8;
+        }
+
+        .recovery-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 22px;
+        }
+
+        .recovery-card {
+            background: linear-gradient(
+                145deg,
+                rgba(27, 31, 48, 0.96),
+                rgba(18, 21, 34, 0.96)
+            );
+
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.20);
+        }
+
+        .recovery-card h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        .incident-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #63e6a3;
+            box-shadow: 0 0 15px rgba(99,230,163,0.6);
+        }
+
+        .status-indicator.degraded {
+            background: #f3cf69;
+            box-shadow: 0 0 15px rgba(243,207,105,0.5);
+        }
+
+        .status-indicator.critical {
+            background: #ff6262;
+            box-shadow: 0 0 15px rgba(255,98,98,0.6);
+        }
+
+        .status-text {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .recovery-bar-container {
+            margin: 28px 0;
+        }
+
+        .recovery-bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .recovery-bar-header span:first-child {
+            color: #9ca3b4;
+            font-size: 13px;
+        }
+
+        .recovery-percentage {
+            font-weight: 700;
+        }
+
+        .recovery-bar {
+            width: 100%;
+            height: 14px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.07);
+            overflow: hidden;
+        }
+
+        .recovery-progress {
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.8s ease;
+            background: linear-gradient(
+                90deg,
+                #6c63ff,
+                #63e6a3
+            );
+        }
+
+        .rate-comparison {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .rate-box {
+            padding: 20px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        .rate-label {
+            color: #8f96a8;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .rate-value {
+            font-size: 27px;
+            font-weight: 700;
+        }
+
+        .arrow {
+            font-size: 24px;
+            color: #777d91;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .metric {
+            padding: 18px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .metric-label {
+            color: #8f96a8;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .incident-info {
+            margin-top: 22px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 13px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #8f96a8;
+        }
+
+        .info-value {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-green {
+            color: #71e6a7;
+            background: rgba(71,214,139,0.12);
+        }
+
+        .badge-yellow {
+            color: #f3cf69;
+            background: rgba(243,207,105,0.12);
+        }
+
+        .badge-red {
+            color: #ff7272;
+            background: rgba(255,82,82,0.12);
+        }
+
+        .timeline {
+            margin-top: 22px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 28px;
+            padding-bottom: 24px;
+        }
+
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            left: 6px;
+            top: 7px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #7667ff;
+        }
+
+        .timeline-item::after {
+            content: "";
+            position: absolute;
+            left: 10px;
+            top: 18px;
+            width: 1px;
+            height: calc(100% - 8px);
+            background: rgba(255,255,255,0.10);
+        }
+
+        .timeline-item:last-child::after {
+            display: none;
+        }
+
+        .timeline-title {
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .timeline-description {
+            color: #8f96a8;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .refresh-note {
+            margin-top: 18px;
+            color: #777e91;
+            font-size: 12px;
+        }
+
+        .error-message {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            color: #ff8a8a;
+            background: rgba(255,70,70,0.08);
+            border: 1px solid rgba(255,70,70,0.15);
+        }
+
+        @media (max-width: 950px) {
+            .recovery-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .recovery-page {
+                padding: 18px;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .rate-comparison {
+                grid-template-columns: 1fr;
+            }
+
+            .arrow {
+                transform: rotate(90deg);
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                P
+            </div>
+
+            <div>
+                <div class="brand-name">
+                    PayPulse
+                </div>
+
+                <div class="brand-subtitle">
+                    AI INCIDENT CONTROL
+                </div>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav">
+
+            <a href="/" class="nav-item">
+                <span>◉</span>
+                Dashboard
+            </a>
+
+            <a href="/incidents" class="nav-item">
+                <span>⚠</span>
+                Incidents
+            </a>
+
+            <a href="/analytics" class="nav-item">
+                <span>◫</span>
+                Analytics
+            </a>
+
+            <a href="/simulator" class="nav-item">
+                <span>◈</span>
+                Response Simulator
+            </a>
+
+            <a href="/recovery" class="nav-item active">
+                <span>↻</span>
+                Recovery
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                System Operational
+            </div>
+
+            <div class="version">
+                PayPulse v1.0
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+        <div class="topbar">
+
+            <div>
+
+                <div class="topbar-title">
+                    Recovery Monitoring
+                </div>
+
+                <div class="topbar-subtitle">
+                    Verify whether the payment system is returning to normal
+                </div>
+
+            </div>
+
+            <div class="topbar-status">
+                Live Monitoring
+            </div>
+
+        </div>
+
+
+        <div class="recovery-page">
+
+            <div class="recovery-header">
+
+                <h1>
+                    Incident Recovery
+                </h1>
+
+                <p>
+                    Track the incident against its normal payment baseline.
+                </p>
+
+            </div>
+
+
+            <div class="recovery-grid">
+
+                <!-- RECOVERY STATUS -->
+                <div class="recovery-card">
+
+                    <div class="incident-status">
+
+                        <span
+                            id="statusIndicator"
+                            class="status-indicator">
+                        </span>
+
+                        <span
+                            id="statusText"
+                            class="status-text">
+                            Checking recovery status...
+                        </span>
+
+                    </div>
+
+
+                    <div class="recovery-bar-container">
+
+                        <div class="recovery-bar-header">
+
+                            <span>
+                                Recovery Progress
+                            </span>
+
+                            <span
+                                id="recoveryPercentage"
+                                class="recovery-percentage">
+                                0%
+                            </span>
+
+                        </div>
+
+
+                        <div class="recovery-bar">
+
+                            <div
+                                id="recoveryProgress"
+                                class="recovery-progress">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="rate-comparison">
+
+                        <div class="rate-box">
+
+                            <div class="rate-label">
+                                Current Failure Rate
+                            </div>
+
+                            <div
+                                id="currentRate"
+                                class="rate-value">
+                                —
+                            </div>
+
+                        </div>
+
+
+                        <div class="arrow">
+                            →
+                        </div>
+
+
+                        <div class="rate-box">
+
+                            <div class="rate-label">
+                                Normal Baseline
+                            </div>
+
+                            <div
+                                id="baselineRate"
+                                class="rate-value">
+                                —
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="refresh-note">
+                        Recovery data refreshes automatically.
+                    </div>
+
+                </div>
+
+
+                <!-- INCIDENT DETAILS -->
+                <div class="recovery-card">
+
+                    <h2>
+                        Incident Details
+                    </h2>
+
+
+                    <div class="incident-info">
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                Incident ID
+                            </span>
+
+                            <span
+                                id="incidentId"
+                                class="info-value">
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                Payment Method
+                            </span>
+
+                            <span
+                                id="paymentMethod"
+                                class="info-value">
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                Bank
+                            </span>
+
+                            <span
+                                id="bank"
+                                class="info-value">
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                State
+                            </span>
+
+                            <span
+                                id="state"
+                                class="info-value">
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                Device
+                            </span>
+
+                            <span
+                                id="device"
+                                class="info-value">
+                                —
+                            </span>
+
+                        </div>
+
+
+                        <div class="info-row">
+
+                            <span class="info-label">
+                                Severity
+                            </span>
+
+                            <span id="severity">
+                                —
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- METRICS -->
+            <div
+                class="recovery-card"
+                style="margin-top:22px;">
+
+                <h2>
+                    Recovery Metrics
+                </h2>
+
+
+                <div class="metrics">
+
+                    <div class="metric">
+
+                        <div class="metric-label">
+                            Recovery Progress
+                        </div>
+
+                        <div
+                            id="metricRecovery"
+                            class="metric-value">
+                            —
+                        </div>
+
+                    </div>
+
+
+                    <div class="metric">
+
+                        <div class="metric-label">
+                            Failure Rate Reduction
+                        </div>
+
+                        <div
+                            id="rateReduction"
+                            class="metric-value">
+                            —
+                        </div>
+
+                    </div>
+
+
+                    <div class="metric">
+
+                        <div class="metric-label">
+                            Current Failure Rate
+                        </div>
+
+                        <div
+                            id="metricCurrentRate"
+                            class="metric-value">
+                            —
+                        </div>
+
+                    </div>
+
+
+                    <div class="metric">
+
+                        <div class="metric-label">
+                            Baseline Failure Rate
+                        </div>
+
+                        <div
+                            id="metricBaselineRate"
+                            class="metric-value">
+                            —
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- RECOVERY TIMELINE -->
+            <div
+                class="recovery-card timeline"
+                style="margin-top:22px;">
+
+                <h2>
+                    Incident Lifecycle
+                </h2>
+
+
+                <div class="timeline">
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-title">
+                            Incident Detected
+                        </div>
+
+                        <div class="timeline-description">
+                            PayPulse identified an abnormal payment
+                            failure pattern.
+                        </div>
+
+                    </div>
+
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-title">
+                            Incident Investigated
+                        </div>
+
+                        <div class="timeline-description">
+                            The affected payment segment and probable
+                            cause were analyzed.
+                        </div>
+
+                    </div>
+
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-title">
+                            Financial Impact Estimated
+                        </div>
+
+                        <div class="timeline-description">
+                            PayPulse calculated the excess failures
+                            and estimated value at risk.
+                        </div>
+
+                    </div>
+
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-title">
+                            Response Simulated
+                        </div>
+
+                        <div class="timeline-description">
+                            Potential recovery strategies were compared
+                            before intervention.
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="recoveryTimelineItem"
+                        class="timeline-item">
+
+                        <div class="timeline-title">
+                            Recovery Monitoring
+                        </div>
+
+                        <div class="timeline-description">
+                            PayPulse is monitoring the incident against
+                            the normal baseline.
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div
+                id="errorMessage"
+                class="error-message">
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='recovery.js') }}"></script>
+
+</body>
+</html>
